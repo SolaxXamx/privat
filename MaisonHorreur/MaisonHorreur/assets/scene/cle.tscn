@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://1rbv47wbqqf7"]
+
+[ext_resource type="PackedScene" uid="uid://bo0csqtxwop16" path="res://assets/key.fbx" id="1_2pnh0"]
+[ext_resource type="Script" uid="uid://8fmafua122n7" path="res://scripts/item_recuperable.gd" id="1_lfi7i"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mkhve"]
+size = Vector3(0.42285156, 1.1523438, 0.68151855)
+
+[node name="Cle" type="RigidBody3D" unique_id=655521413]
+transform = Transform3D(0.00022693077, 1, 0, -1, 0.00022693077, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("1_lfi7i")
+nom_item = "Clé"
+
+[node name="Model" parent="." unique_id=1751492333 instance=ExtResource("1_2pnh0")]
+transform = Transform3D(0.25, 0, 0, 0, 0.25, 0, 0, 0, 0.25, 0, 0, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=751964330]
+transform = Transform3D(0.25, 0, 0, 0, 0.17691857, -0.17663471, 0, 0.17663471, 0.17691857, 0.0009765625, 0.14885819, -0.0042760074)
+shape = SubResource("BoxShape3D_mkhve")
+
+[node name="ZoneRamassage" type="Area3D" parent="." unique_id=325258932]
+transform = Transform3D(0.25, 0, 0, 0, 0.25, 0, 0, 0, 0.25, 0, 0, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="ZoneRamassage" unique_id=510325560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.013671875, 0.6721417, 0)
+shape = SubResource("BoxShape3D_mkhve")

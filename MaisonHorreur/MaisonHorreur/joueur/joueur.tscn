@@ -1,0 +1,179 @@
+[gd_scene format=3 uid="uid://joueur"]
+
+[ext_resource type="Script" uid="uid://beiunhtxu3a7" path="res://joueur/script/joueur.gd" id="1"]
+[ext_resource type="Script" uid="uid://cbxysw2dd5nob" path="res://joueur/script/ray_interaction.gd" id="2_ld8tl"]
+[ext_resource type="Script" uid="uid://bpnaurh0ola5a" path="res://scripts/systeme_recuperation_item.gd" id="3_o42at"]
+[ext_resource type="Texture2D" uid="uid://dh7adio83f2nw" path="res://assets/crosshairNormal.png" id="4_xqvgb"]
+[ext_resource type="Texture2D" uid="uid://i8j3um6djo24" path="res://assets/crosshairE.png" id="5_720wf"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+height = 1.8
+
+[sub_resource type="GDScript" id="GDScript_uswo7"]
+script/source = "extends Node
+
+## Mets ce script sur le joueur ou sur la caméra.
+## Dans joueur.tscn, crée un Marker3D nommé \"Main\" comme enfant de la Camera3D.
+## Place Main devant la caméra, par exemple position z = -1.2.
+
+@export var camera_path: NodePath
+@export var main_path: NodePath
+@export var distance_recuperation: float = 3.0
+@export var action_recuperer: StringName = &\"interagir\"
+@export var action_lacher: StringName = &\"lacher\"
+@export var force_lancer: float = 2.0
+
+var item_tenu: RigidBody3D = null
+
+var camera: Camera3D = null
+var main: Node3D = null
+
+
+func _ready() -> void:
+	camera = _get_node_depuis_path(camera_path) as Camera3D
+	main = _get_node_depuis_path(main_path) as Node3D
+
+	if camera == null:
+		camera = _chercher_camera(owner if owner != null else self)
+
+	if main == null and camera != null:
+		main = camera.get_node_or_null(\"Main\") as Node3D
+
+	if main == null:
+		main = _chercher_node3d_par_nom(owner if owner != null else self, \"Main\")
+
+	if camera == null:
+		push_warning(\"SystemeRecuperationItem : Camera3D introuvable. Renseigne camera_path.\")
+
+	if main == null:
+		push_warning(\"SystemeRecuperationItem : node Main introuvable. Renseigne main_path ou ajoute Camera3D/Main.\")
+
+
+func _physics_process(_delta: float) -> void:
+	if _action_appuyee(action_recuperer, &\"ui_accept\"):
+		if item_tenu == null:
+			recuperer_item_devant_camera()
+		else:
+			lacher_item()
+
+	if _action_appuyee(action_lacher, &\"ui_cancel\") and item_tenu != null:
+		lacher_item()
+
+
+func recuperer_item_devant_camera() -> void:
+	if camera == null or main == null:
+		return
+
+	var item: RigidBody3D = _trouver_item_devant_camera()
+	if item == null:
+		return
+
+	item_tenu = item
+	item_tenu.call(\"recuperer\", main)
+
+
+func lacher_item() -> void:
+	if item_tenu == null or camera == null or main == null:
+		return
+
+	var objet: RigidBody3D = item_tenu
+	item_tenu = null
+
+	var parent_scene: Node = get_tree().current_scene
+	var transform_depart: Transform3D = main.global_transform
+	var direction_lancer: Vector3 = -camera.global_transform.basis.z.normalized()
+	objet.call(\"lacher\", parent_scene, transform_depart, direction_lancer * force_lancer)
+
+
+func _trouver_item_devant_camera() -> RigidBody3D:
+	var depart: Vector3 = camera.global_position
+	var direction: Vector3 = -camera.global_transform.basis.z.normalized()
+	var arrivee: Vector3 = depart + direction * distance_recuperation
+	var requete: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(depart, arrivee)
+	requete.collide_with_areas = false
+	requete.collide_with_bodies = true
+
+	var resultat: Dictionary = camera.get_world_3d().direct_space_state.intersect_ray(requete)
+	if resultat.is_empty():
+		return null
+
+	var body: Object = resultat.get(\"collider\") as Object
+	if body is RigidBody3D and body.is_in_group(\"item_recuperable\"):
+		var item: RigidBody3D = body as RigidBody3D
+		var distance_item: float = distance_recuperation
+		var distance_exportee: Variant = item.get(\"distance_recuperation\")
+		if distance_exportee is float:
+			distance_item = distance_exportee as float
+
+		if depart.distance_to(item.global_position) <= distance_item:
+			return item
+
+	return null
+
+
+func _get_node_depuis_path(path: NodePath) -> Node:
+	if str(path).is_empty():
+		return null
+
+	return get_node_or_null(path)
+
+
+func _chercher_camera(node: Node) -> Camera3D:
+	if node is Camera3D:
+		return node as Camera3D
+
+	for enfant in node.get_children():
+		var camera_trouvee: Camera3D = _chercher_camera(enfant)
+		if camera_trouvee != null:
+			return camera_trouvee
+
+	return null
+
+
+func _chercher_node3d_par_nom(node: Node, nom: String) -> Node3D:
+	if node is Node3D and node.name == nom:
+		return node as Node3D
+
+	for enfant in node.get_children():
+		var node_trouve: Node3D = _chercher_node3d_par_nom(enfant, nom)
+		if node_trouve != null:
+			return node_trouve
+
+	return null
+
+
+func _action_appuyee(action: StringName, fallback: StringName) -> bool:
+	if InputMap.has_action(action):
+		return Input.is_action_just_pressed(action)
+
+	if InputMap.has_action(fallback):
+		return Input.is_action_just_pressed(fallback)
+
+	return false
+"
+
+[node name="Joueur" type="CharacterBody3D" unique_id=1528175411]
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2111866312]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="Tete" type="Node3D" parent="." unique_id=1967071083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Tete" unique_id=1170586548]
+script = SubResource("GDScript_uswo7")
+
+[node name="Main" type="Marker3D" parent="Tete/Camera3D" unique_id=568669558]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36795083, -0.34817708, -0.46628916)
+
+[node name="Ray" type="RayCast3D" parent="Tete" unique_id=1697327968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008236885, 0)
+target_position = Vector3(0, 0, -6)
+script = ExtResource("2_ld8tl")
+
+[node name="SystemeRecuperationItem" type="Node" parent="." unique_id=1822738048]
+script = ExtResource("3_o42at")
+texture_crosshair_normal = ExtResource("4_xqvgb")
+texture_crosshair_interaction = ExtResource("5_720wf")

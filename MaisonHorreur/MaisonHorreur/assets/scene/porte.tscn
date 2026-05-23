@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://db48gpkyffud8"]
+
+[ext_resource type="Script" uid="uid://dbyuylcwdtif8" path="res://scripts/porte_verrouillee.gd" id="1_yocly"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_jtovr"]
+size = Vector3(1.25, 2, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_aymba"]
+size = Vector3(1.25, 2, 0.1)
+
+[node name="PortePivot" type="Node3D" unique_id=1268033655]
+script = ExtResource("1_yocly")
+porte_a_tourner_path = NodePath("MeshInstance3D")
+charniere_path = NodePath("Charniere")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=178707228]
+mesh = SubResource("BoxMesh_jtovr")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D" unique_id=908639618]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D/StaticBody3D" unique_id=972555798]
+shape = SubResource("BoxShape3D_aymba")
+
+[node name="Charniere" type="Marker3D" parent="." unique_id=2147243170]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65301687, 0, 0)
